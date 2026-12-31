@@ -1,0 +1,33 @@
+
+# Dependencies
+node_modules/
+client/node_modules/
+server/node_modules/
+
+# Environment variables and secrets
+.env
+.env.*
+server/.env
+client/.env
+
+# Build output
+client/dist/
+server/dist/
+
+# Generated audio files
+server/audio/*
+!server/audio/.gitkeep
+
+# Logs
+*.log
+npm-debug.log*
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
+# Editor settings
+.vscode/
+
+!.env.example
+project-details.txt
