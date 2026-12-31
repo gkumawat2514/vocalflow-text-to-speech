@@ -1,0 +1,58 @@
+
+{
+  "info": {
+    "name": "VocalFlow Text-to-Speech API",
+    "description": "API collection for testing VocalFlow text-to-speech services.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:5000"
+    },
+    {
+      "key": "audioFile",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Health Check",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/health"
+      }
+    },
+    {
+      "name": "Get Available Voices",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/voices"
+      }
+    },
+    {
+      "name": "Generate Speech",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"text\": \"Hello, welcome to VocalFlow.\",\n  \"language\": \"en\",\n  \"voice\": \"en-AU-WilliamMultilingualNeural\"\n}"
+        },
+        "url": "{{baseUrl}}/api/tts"
+      }
+    },
+    {
+      "name": "Download Generated Audio",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/audio/{{audioFile}}"
+      }
+    }
+  ]
+}
