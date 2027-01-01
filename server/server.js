@@ -13,11 +13,11 @@ dotenv.config();
 
 const app = express();
 const PORT = Number(process.env.PORT) || 5000;
+const HOST = "0.0.0.0";
 
 const currentFile = fileURLToPath(import.meta.url);
 const currentDirectory = path.dirname(currentFile);
 
-// Security configuration
 app.use(
   helmet({
     crossOriginResourcePolicy: {
@@ -26,7 +26,6 @@ app.use(
   })
 );
 
-// Allow frontend requests
 app.use(
   cors({
     origin: process.env.CLIENT_ORIGIN || "http://localhost:5173",
@@ -35,10 +34,8 @@ app.use(
   })
 );
 
-// Parse JSON requests
 app.use(express.json({ limit: "20kb" }));
 
-// Serve generated MP3 files
 app.use(
   "/audio",
   express.static(path.join(currentDirectory, "audio"), {
@@ -49,7 +46,6 @@ app.use(
   })
 );
 
-// API rate limiting
 const apiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 30,
@@ -63,7 +59,6 @@ const apiLimiter = rateLimit({
 
 app.use("/api", apiLimiter);
 
-// Health check
 app.get("/api/health", (req, res) => {
   res.status(200).json({
     success: true,
@@ -72,15 +67,12 @@ app.get("/api/health", (req, res) => {
   });
 });
 
-// TTS routes
 app.use("/api", ttsRoutes);
 
-// Root route
 app.get("/", (req, res) => {
   res.send("Welcome to the Text-to-Speech Backend!");
 });
 
-// 404 handler
 app.use((req, res) => {
   res.status(404).json({
     success: false,
@@ -88,7 +80,6 @@ app.use((req, res) => {
   });
 });
 
-// Error handler
 app.use((err, req, res, next) => {
   console.error("SERVER ERROR:", err);
 
@@ -107,12 +98,11 @@ app.use((err, req, res, next) => {
   });
 });
 
-// Start server
-const server = app.listen(PORT, "127.0.0.1", () => {
+const server = app.listen(PORT, HOST, () => {
   console.log("----------------------------------");
-  console.log(`VocalFlow API running on port ${PORT}`);
-  console.log(`Health: http://127.0.0.1:${PORT}/api/health`);
-  console.log(`Audio: http://127.0.0.1:${PORT}/audio/`);
+  console.log(`VocalFlow API running on ${HOST}:${PORT}`);
+  console.log(`Health: http://localhost:${PORT}/api/health`);
+  console.log(`Audio: http://localhost:${PORT}/audio/`);
   console.log("----------------------------------");
 });
 
