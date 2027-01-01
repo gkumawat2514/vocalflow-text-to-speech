@@ -1,9 +1,8 @@
-
 import { useEffect, useMemo, useState } from "react";
 import "./App.css";
 
-const API_URL = "http://127.0.0.1:5000/api";
-const SERVER_URL = "http://127.0.0.1:5000";
+const SERVER_URL = "https://vocalflow-text-to-speech.onrender.com";
+const API_URL = `${SERVER_URL}/api`;
 
 const languages = [
   { code: "en", name: "English" },
@@ -35,7 +34,7 @@ function App() {
         const data = await response.json();
         setVoices(data.voices || []);
       } catch {
-        setError("Could not connect to the voice service. Check that the backend is running.");
+        setError("Could not connect to the voice service. Please try again.");
       } finally {
         setLoadingVoices(false);
       }
