@@ -1,56 +1,37 @@
-# VocalFlow – Text to Speech Application
+# VocalFlow — Text-to-Speech Application
 
-VocalFlow is a web-based Text-to-Speech application that converts written text into natural-sounding speech. Users can enter text, choose a language and voice, generate audio, listen directly in the browser, and download the generated speech as an MP3 file.
+VocalFlow is a full-stack web application that converts text into natural-sounding speech. Users can enter text, choose a supported language and voice, generate speech, listen in the browser, and download the resulting MP3.
+
+## Live Links
+- **Application:** https://vocalflow-text-to-speech.vercel.app/
+- **Backend health:** https://vocalflow-text-to-speech.onrender.com/api/health
+- **Source code:** https://github.com/gkumawat2514/vocalflow-text-to-speech
 
 ## Features
+- Text-to-speech generation
+- Language options: English, Hindi, Gujarati, Marathi, Spanish, French, and German
+- Multiple voice choices
+- 500-character input limit with character and word counters
+- Browser audio playback and MP3 download
+- Input validation and error handling
+- Responsive user interface
+- Backend security headers, CORS configuration, and rate limiting
 
-- Convert text into speech.
-- Support for English, Hindi, Gujarati, Marathi, Spanish, French and German.
-- Multiple voice options.
-- Maximum input length of 500 characters.
-- Character and word counters.
-- Real-time speech generation.
-- In-browser audio playback.
-- MP3 audio download.
-- Input validation and error handling.
-- Responsive user interface.
-- Backend security and API rate limiting.
+## Technology
+**Frontend:** React 19, Vite 8, JavaScript, CSS  
+**Backend:** Node.js, Express 5, Edge TTS Universal, Zod, Helmet, CORS, express-rate-limit, dotenv
 
-## Technology Stack
-
-### Frontend
-- React 19
-- Vite 8
-- JavaScript
-- CSS
-
-### Backend
-- Node.js
-- Express.js 5
-- Edge TTS Universal
-- Zod
-- Helmet
-- CORS
-- Express Rate Limit
-- dotenv
-
-## Project Structure
-
+## Repository Structure
 ```text
 text-to-speech/
-│
 ├── client/
 │   ├── public/
-│   ├── src/
-│   │   ├── assets/
-│   │   ├── App.jsx
-│   │   ├── App.css
-│   │   ├── index.css
-│   │   └── main.jsx
-│   ├── index.html
-│   ├── package.json
-│   └── vite.config.js
-│
+│   └── src/
+│       ├── assets/
+│       ├── App.jsx
+│       ├── App.css
+│       ├── index.css
+│       └── main.jsx
 ├── server/
 │   ├── audio/
 │   ├── controllers/
@@ -59,126 +40,58 @@ text-to-speech/
 │   │   └── ttsRoutes.js
 │   ├── services/
 │   │   └── ttsService.js
+│   ├── patches/
 │   ├── server.js
-│   ├── package.json
-│   └── .env
-│
-├── .gitignore
+│   └── package.json
+├── postman_collection.json
 └── README.md
 ```
 
-## Requirements
+## Run Locally
+Requirements: Node.js, npm, a modern browser, and internet access for the speech service.
 
-Install the following before running the application:
-
-- Node.js and npm
-- A modern web browser
-- Internet connection for the speech service
-
-## Installation and Setup
-
-### 1. Clone the repository
-
+### 1. Clone
 ```bash
-git clone YOUR_GITHUB_REPOSITORY_URL
-cd text-to-speech
+git clone https://github.com/gkumawat2514/vocalflow-text-to-speech.git
+cd vocalflow-text-to-speech
 ```
 
-### 2. Install frontend dependencies
-
-```bash
-cd client
-npm install
-```
-
-### 3. Install backend dependencies
-
-Open another terminal:
-
+### 2. Configure and start the backend
 ```bash
 cd server
 npm install
 ```
-
-### 4. Configure environment variables
-
-Create a `.env` file inside the `server` folder:
-
+Create `server/.env`:
 ```env
 PORT=5000
 CLIENT_ORIGIN=http://localhost:5173
 ```
-
-### 5. Start the backend
-
-From the server folder:
-
+Start the API:
 ```bash
 npm run dev
 ```
 
-Backend URL:
-
-`http://127.0.0.1:5000`
-
-Health check:
-
-`http://127.0.0.1:5000/api/health`
-
-### 6. Start the frontend
-
-From the client folder, open another terminal:
-
+### 3. Start the frontend
+Open a second terminal:
 ```bash
+cd client
+npm install
 npm run dev
 ```
+Open the local Vite URL shown in the terminal (normally `http://localhost:5173`).
 
-Frontend URL:
+## API Reference
+Base URL (local): `http://127.0.0.1:5000/api`
 
-`http://localhost:5173`
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | `/health` | Backend health check |
+| GET | `/voices` | List available voices |
+| POST | `/tts` | Generate speech from text |
+| GET | `/audio/:filename` | Serve generated MP3 audio |
 
-## API Documentation
-
-Base URL:
-
-`http://127.0.0.1:5000/api`
-
-### 1. Health Check
-
-**GET** `/health`
-
-Checks whether the backend service is running.
-
-Example response:
-
-```json
-{
-  "success": true,
-  "message": "Text-to-Speech API is running",
-  "status": "healthy"
-}
-```
-
-### 2. Get Available Voices
-
-**GET** `/voices`
-
-Returns available voices for the supported languages.
-
-### 3. Generate Speech
-
-**POST** `/tts`
-
-Generates speech from the submitted text.
-
-Request headers:
-
-```text
-Content-Type: application/json
-```
-
-Request body:
-
+### Generate speech
+`POST /api/tts` with `Content-Type: application/json`:
 ```json
 {
   "text": "Hello, welcome to VocalFlow.",
@@ -186,93 +99,47 @@ Request body:
   "voice": "en-AU-WilliamMultilingualNeural"
 }
 ```
+A successful response includes `success`, `message`, `audioUrl`, `fileName`, and `format`. The generated audio can then be retrieved from the returned audio URL.
 
-Successful response:
-
-```json
-{
-  "success": true,
-  "message": "Speech generated successfully.",
-  "audioUrl": "/audio/generated-file.mp3",
-  "fileName": "generated-file.mp3",
-  "format": "mp3"
-}
-```
-
-The actual filename is generated uniquely for each request.
-
-### 4. Access Generated Audio
-
-**GET** `/audio/:filename`
-
-Serves the generated MP3 file for browser playback and downloading.
-
-## Application Workflow
-
-1. User enters text in the input area.
-2. User selects a language.
-3. User chooses an available voice.
-4. Frontend sends a request to the backend.
-5. Backend validates the request.
-6. Edge TTS generates the speech.
-7. Backend saves the generated MP3 file.
-8. Frontend receives the audio URL.
-9. User can play or download the generated audio.
+## Application Flow
+1. The user enters text.
+2. The user selects a language and voice.
+3. The frontend sends a request to the Express API.
+4. The backend validates the request and invokes the speech service.
+5. The generated MP3 is saved and its URL is returned.
+6. The frontend displays an audio player and download option.
 
 ## Security and Validation
+- Rejects empty input and enforces the 500-character limit.
+- Validates language and voice combinations.
+- Uses Helmet for HTTP security headers.
+- Restricts cross-origin access through CORS configuration.
+- Applies API rate limiting.
+- Uses environment variables for server configuration.
 
-- Maximum text length is 500 characters.
-- Empty text is rejected.
-- Voice and language combinations are validated.
-- JSON request size is limited.
-- Helmet provides HTTP security headers.
-- CORS restricts frontend origins.
-- API requests are rate-limited.
-- Environment variables are used for server configuration.
+## Deployment
+- Frontend: Vercel — https://vocalflow-text-to-speech.vercel.app/
+- Backend: Render — https://vocalflow-text-to-speech.onrender.com
+- Health endpoint: https://vocalflow-text-to-speech.onrender.com/api/health
 
-## Running the Production Build
+For a new deployment, configure the frontend's production API URL and set `CLIENT_ORIGIN` on the backend to the deployed frontend origin.
 
-Build the frontend:
+## Verification Snapshot
+The project was verified in the deployed environment on 2 January 2027:
+- Backend health endpoint returned `success: true` and a healthy status.
+- The deployed frontend loaded.
+- The interface showed 44 available English voices during the recorded test.
+- A short English sample was generated and played in the browser.
+- The MP3 download control was visible.
 
-```bash
-cd client
-npm run build
-```
+Voice availability and third-party speech service behaviour can vary over time.
 
-The production frontend files are generated in the `client/dist` directory.
+## Included API Collection
+Import `postman_collection.json` in Postman to explore the API requests.
 
-The backend can be started using:
+## Future Improvements
+Authentication, saved speech history, speed and pitch controls, cloud audio storage, and expanded monitoring can be considered as future enhancements.
 
-```bash
-cd server
-npm start
-```
-
-A public deployment requires configuring the frontend and backend hosting URLs and CORS settings appropriately.
-
-## Current Development Status
-
-The following core features have been implemented and tested locally:
-
-- Frontend and backend integration.
-- Voice listing.
-- Text-to-speech generation.
-- MP3 file creation.
-- Browser audio playback.
-- MP3 download.
-
-## Future Enhancements
-
-- User accounts and authentication.
-- Speech history.
-- Custom speech speed and pitch controls.
-- More language and voice options.
-- Cloud audio storage.
-- Improved deployment and scalability.
-
-## Author
-
-**VocalFlow – Text to Speech Application**
-
-Developed as part of an internship project.
-
+## Project
+VocalFlow — Text-to-Speech Application  
+Developed as an internship project.
