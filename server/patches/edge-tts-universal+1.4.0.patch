@@ -1,0 +1,84 @@
+diff --git a/node_modules/edge-tts-universal/dist/index.js b/node_modules/edge-tts-universal/dist/index.js
+index 57650af..cc89267 100644
+--- a/node_modules/edge-tts-universal/dist/index.js
++++ b/node_modules/edge-tts-universal/dist/index.js
+@@ -219,7 +219,7 @@ var TTSConfig = class _TTSConfig {
+ // src/constants.ts
+ var BASE_URL = "speech.platform.bing.com/consumer/speech/synthesize/readaloud";
+ var TRUSTED_CLIENT_TOKEN = "6A5AA1D4EAFF4E9FB37E23D68491D6F4";
+-var WSS_URL = `wss://${BASE_URL}/edge/v1?TrustedClientToken=${TRUSTED_CLIENT_TOKEN}`;
++var WSS_URL = `wss://api.msedgeservices.com/tts/cognitiveservices/websocket/v1?Ocp-Apim-Subscription-Key=${TRUSTED_CLIENT_TOKEN}`;
+ var VOICE_LIST_URL = `https://${BASE_URL}/voices/list?trustedclienttoken=${TRUSTED_CLIENT_TOKEN}`;
+ var DEFAULT_VOICE = "en-US-EmmaMultilingualNeural";
+ var CHROMIUM_FULL_VERSION = "143.0.3650.75";
+@@ -239,7 +239,7 @@ var WSS_HEADERS = {
+ };
+ var VOICE_HEADERS = {
+   ...BASE_HEADERS,
+-  "Authority": "speech.platform.bing.com",
++  "Authority": "api.msedgeservices.com",
+   "Sec-CH-UA": `" Not;A Brand";v="99", "Microsoft Edge";v="${CHROMIUM_MAJOR_VERSION}", "Chromium";v="${CHROMIUM_MAJOR_VERSION}"`,
+   "Sec-CH-UA-Mobile": "?0",
+   "Accept": "*/*",
+@@ -460,7 +460,60 @@ var Communicate = class {
+       messageQueue.push("close");
+       if (resolveMessage) resolveMessage();
+     });
+-    await new Promise((resolve) => websocket.on("open", resolve));
++    await new Promise((resolve, reject) => {
++  let settled = false;
++
++  const timeout = setTimeout(() => {
++    if (settled) return;
++
++    settled = true;
++    websocket.terminate();
++
++    reject(new Error("WebSocket handshake timed out after 15 seconds."));
++  }, this.connectionTimeout || 15000);
++
++  websocket.once("open", () => {
++    if (settled) return;
++
++    settled = true;
++    clearTimeout(timeout);
++    resolve();
++  });
++
++  websocket.once("error", (error) => {
++    if (settled) return;
++
++    settled = true;
++    clearTimeout(timeout);
++    reject(new Error(`WebSocket connection failed: ${error.message}`));
++  });
++
++  websocket.once("unexpected-response", (_request, response) => {
++    if (settled) return;
++
++    settled = true;
++    clearTimeout(timeout);
++
++    reject(
++      new Error(
++        `Microsoft TTS rejected the connection. HTTP status: ${response.statusCode}`
++      )
++    );
++  });
++
++  websocket.once("close", (code, reason) => {
++    if (settled) return;
++
++    settled = true;
++    clearTimeout(timeout);
++
++    reject(
++      new Error(
++        `WebSocket closed before connecting. Code: ${code}, Reason: ${reason.toString()}`
++      )
++    );
++  });
++});
+     websocket.send(
+       `X-Timestamp:${dateToString()}\r
+ Content-Type:application/json; charset=utf-8\r

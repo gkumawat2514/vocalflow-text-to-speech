@@ -1,7 +1,11 @@
+
 import { useEffect, useMemo, useState } from "react";
 import "./App.css";
 
-const SERVER_URL = "https://vocalflow-text-to-speech.onrender.com";
+const SERVER_URL = import.meta.env.DEV
+  ? "http://127.0.0.1:5000"
+  : "https://vocalflow-text-to-speech.onrender.com";
+
 const API_URL = `${SERVER_URL}/api`;
 
 const languages = [
@@ -29,11 +33,15 @@ function App() {
     async function loadVoices() {
       try {
         const response = await fetch(`${API_URL}/voices`);
-        if (!response.ok) throw new Error("Unable to load voices.");
+
+        if (!response.ok) {
+          throw new Error("Unable to load voices.");
+        }
 
         const data = await response.json();
         setVoices(data.voices || []);
-      } catch {
+      } catch (err) {
+        console.error("Voice loading error:", err);
         setError("Could not connect to the voice service. Please try again.");
       } finally {
         setLoadingVoices(false);
@@ -97,9 +105,11 @@ function App() {
       }
 
       const newAudioUrl = `${SERVER_URL}${data.audioUrl}`;
+
       setAudioUrl(newAudioUrl);
       setSuccess("Your speech has been generated successfully!");
     } catch (err) {
+      console.error("Speech generation error:", err);
       setError(err.message || "Something went wrong. Please try again.");
     } finally {
       setGenerating(false);
@@ -118,14 +128,21 @@ function App() {
       <header className="navbar">
         <a className="brand" href="/">
           <span className="brand-icon">V</span>
-          <span>Vocal<span className="brand-highlight">Flow</span></span>
+          <span>
+            Vocal<span className="brand-highlight">Flow</span>
+          </span>
         </a>
+
         <span className="header-label">AI TEXT TO SPEECH</span>
       </header>
 
       <section className="hero-section">
         <div className="hero-badge">✦ SIMPLE · FAST · NATURAL</div>
-        <h1>Give your words a <span>voice.</span></h1>
+
+        <h1>
+          Give your words a <span>voice.</span>
+        </h1>
+
         <p>Turn your text into natural-sounding speech in seconds.</p>
       </section>
 
@@ -136,6 +153,7 @@ function App() {
               <span className="step-label">STEP 01</span>
               <h2>Enter your text</h2>
             </div>
+
             <span className="limit-label">Maximum 500 characters</span>
           </div>
 
@@ -154,7 +172,9 @@ function App() {
           <div className="progress-track">
             <div
               className="progress-fill"
-              style={{ width: `${(text.length / 500) * 100}%` }}
+              style={{
+                width: `${(text.length / 500) * 100}%`,
+              }}
             />
           </div>
 
@@ -168,6 +188,7 @@ function App() {
           <label className="field-label" htmlFor="language">
             LANGUAGE
           </label>
+
           <select
             id="language"
             value={language}
@@ -188,19 +209,22 @@ function App() {
           <label className="field-label" htmlFor="voice">
             VOICE
           </label>
+
           <select
             id="voice"
             value={voice}
             onChange={(event) => {
               setVoice(event.target.value);
               setAudioUrl("");
+              setError("");
+              setSuccess("");
             }}
             disabled={loadingVoices || filteredVoices.length === 0}
           >
             {loadingVoices ? (
-              <option>Loading voices...</option>
+              <option value="">Loading voices...</option>
             ) : filteredVoices.length === 0 ? (
-              <option>No voices available</option>
+              <option value="">No voices available</option>
             ) : (
               filteredVoices.map((item) => (
                 <option key={item.voice} value={item.voice}>
@@ -212,12 +236,14 @@ function App() {
 
           <div className="voice-info">
             <span className="voice-dot" />
+
             {loadingVoices
               ? "Loading available voices..."
               : `${filteredVoices.length} voices available`}
           </div>
 
           {error && <div className="message error">{error}</div>}
+
           {success && <div className="message success">{success}</div>}
 
           <button
@@ -236,8 +262,13 @@ function App() {
 
         <div className="result-panel">
           <div className="result-icon">♫</div>
+
           <span className="step-label">YOUR RESULT</span>
-          <h2>Your audio will appear here</h2>
+
+          <h2>
+            {audioUrl ? "Your speech is ready!" : "Your audio will appear here"}
+          </h2>
+
           <p>
             Generate your speech and listen to the result directly in your
             browser.
@@ -250,8 +281,13 @@ function App() {
                 controls
                 preload="auto"
                 src={audioUrl}
-                onError={() => setError("Audio could not be loaded. Please check the backend audio URL.")}
+                onError={() =>
+                  setError(
+                    "Audio could not be loaded. Please check the backend audio URL."
+                  )
+                }
               />
+
               <a
                 className="download-button"
                 href={audioUrl}

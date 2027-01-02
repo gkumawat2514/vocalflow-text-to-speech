@@ -18,6 +18,13 @@ const HOST = "0.0.0.0";
 const currentFile = fileURLToPath(import.meta.url);
 const currentDirectory = path.dirname(currentFile);
 
+const allowedOrigins = [
+  "http://localhost:5173",
+  "http://127.0.0.1:5173",
+  "https://vocalflow-text-to-speech.vercel.app",
+  process.env.CLIENT_ORIGIN,
+].filter(Boolean);
+
 app.use(
   helmet({
     crossOriginResourcePolicy: {
@@ -28,7 +35,13 @@ app.use(
 
 app.use(
   cors({
-    origin: process.env.CLIENT_ORIGIN || "http://localhost:5173",
+    origin: (origin, callback) => {
+      if (!origin || allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+
+      return callback(null, false);
+    },
     methods: ["GET", "POST", "OPTIONS"],
     allowedHeaders: ["Content-Type"],
   })

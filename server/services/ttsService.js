@@ -1,3 +1,4 @@
+
 import { EdgeTTS, listVoices } from "edge-tts-universal";
 import fs from "node:fs/promises";
 import path from "node:path";
@@ -16,10 +17,37 @@ const SUPPORTED_LANGUAGES = new Set([
 let cachedVoices = null;
 let cacheExpiry = 0;
 
+// Keep synthesis requests sequential.
+let synthesisQueue = Promise.resolve();
+let lastSynthesisTime = 0;
+
+const REQUEST_GAP_MS = 5000;
+
 function createError(message, statusCode) {
   const error = new Error(message);
   error.statusCode = statusCode;
   return error;
+}
+
+function wait(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+async function runSynthesis(task) {
+  const operation = synthesisQueue.then(async () => {
+    const elapsed = Date.now() - lastSynthesisTime;
+
+    if (elapsed < REQUEST_GAP_MS) {
+      await wait(REQUEST_GAP_MS - elapsed);
+    }
+
+    lastSynthesisTime = Date.now();
+
+    return task();
+  });
+
+  synthesisQueue = operation.catch(() => {});
+  return operation;
 }
 
 export async function getAvailableVoices() {
@@ -54,7 +82,6 @@ export async function getAvailableVoices() {
     return cachedVoices;
   } catch (error) {
     console.error("[TTS] Voice retrieval failed:", error);
-
     throw createError("Speech service is unavailable.", 503);
   }
 }
@@ -67,10 +94,7 @@ export async function generateSpeech({ text, language, voice }) {
 
   const voices = await getAvailableVoices();
 
-  console.log("[TTS] Voice list ready");
-
   const requestedLanguage = language.split("-")[0].toLowerCase();
-
   const selectedVoice = voices.find(item => item.voice === voice);
 
   if (!selectedVoice) {
@@ -87,62 +111,72 @@ export async function generateSpeech({ text, language, voice }) {
     );
   }
 
-  try {
-    console.log("[TTS] Creating EdgeTTS instance...");
+  return runSynthesis(async () => {
+    try {
+      console.log("[TTS] Creating EdgeTTS instance...");
 
-    const tts = new EdgeTTS(
-      text,
-      selectedVoice.voice,
-      {
-        rate: "+0%",
-        volume: "+0%",
-        pitch: "+0Hz"
+      const tts = new EdgeTTS(
+        text,
+        selectedVoice.voice,
+        {
+          rate: "+0%",
+          volume: "+0%",
+          pitch: "+0Hz"
+        }
+      );
+
+      console.log("[TTS] Starting synthesis...");
+
+      const result = await tts.synthesize();
+
+      const audioBuffer = Buffer.from(
+        await result.audio.arrayBuffer()
+      );
+
+      if (!audioBuffer.length) {
+        throw new Error("No audio received.");
       }
-    );
 
-    console.log("[TTS] Starting synthesis...");
+      await fs.mkdir(AUDIO_DIRECTORY, { recursive: true });
 
-    const result = await tts.synthesize();
+      const fileName = `${randomUUID()}.mp3`;
 
-    console.log("[TTS] Synthesis completed");
+      await fs.writeFile(
+        path.join(AUDIO_DIRECTORY, fileName),
+        audioBuffer
+      );
 
-    const audioBuffer = Buffer.from(
-      await result.audio.arrayBuffer()
-    );
+      console.log("[TTS] Audio saved:", fileName);
 
-    if (!audioBuffer.length) {
-      throw new Error("No audio received.");
+      return {
+        audioUrl: `/audio/${fileName}`,
+        fileName,
+        format: "mp3"
+      };
+
+    } catch (error) {
+      console.error("[TTS] Speech generation failed:", error);
+
+      const errorMessage = String(error?.message || "");
+
+      if (
+        errorMessage.includes("429") ||
+        errorMessage.toLowerCase().includes("too many requests")
+      ) {
+        throw createError(
+          "Microsoft's speech service is temporarily limiting requests. Please wait a few minutes before trying again.",
+          503
+        );
+      }
+
+      if (error.statusCode) {
+        throw error;
+      }
+
+      throw createError(
+        "Unable to generate speech. Please try again later.",
+        503
+      );
     }
-
-    console.log("[TTS] Audio bytes:", audioBuffer.length);
-
-    await fs.mkdir(AUDIO_DIRECTORY, { recursive: true });
-
-    const fileName = `${randomUUID()}.mp3`;
-
-    await fs.writeFile(
-      path.join(AUDIO_DIRECTORY, fileName),
-      audioBuffer
-    );
-
-    console.log("[TTS] Audio saved:", fileName);
-
-    return {
-      audioUrl: `/audio/${fileName}`,
-      fileName,
-      format: "mp3"
-    };
-
-  } catch (error) {
-    console.error("[TTS] Speech generation failed:", error);
-
-    if (error.statusCode) {
-      throw error;
-    }
-
-    throw createError(
-      "Unable to generate speech. Please try again later.",
-      503
-    );
-  }
+  });
 }
